@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fffaf5">
+    <title>{% if mode == "signup" %}Create your account{% else %}Welcome back{% endif %} · Little List</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body class="auth-page">
+    <main class="auth-shell">
+        <section class="auth-art" aria-label="Little List">
+            <a class="brand brand-light" href="{{ url_for('login') }}">
+                <span class="brand-mark" aria-hidden="true">✿</span>
+                <span>little list</span>
+            </a>
+            <div class="art-copy">
+                <span class="eyebrow">A softer way to get things done</span>
+                <h1>Small steps.<br>Big <em>feel-good.</em></h1>
+                <p>Make room for what matters, one tiny task at a time.</p>
+            </div>
+            <div class="art-doodle doodle-one" aria-hidden="true">✳</div>
+            <div class="art-doodle doodle-two" aria-hidden="true">✷</div>
+            <div class="art-note" aria-hidden="true">
+                <span>today's reminder</span>
+                <strong>you are doing<br>better than you think</strong>
+                <span class="note-sparkle">✦</span>
+            </div>
+            <span class="art-footer">Your plans, with a little more kindness.</span>
+        </section>
+
+        <section class="auth-panel">
+            <div class="mobile-brand">
+                <span class="brand-mark" aria-hidden="true">✿</span> little list
+            </div>
+            <div class="auth-card">
+                <span class="auth-kicker">{% if mode == "signup" %}A fresh little start{% else %}Your list missed you{% endif %}</span>
+                <h2>{% if mode == "signup" %}Make yourself at home{% else %}Welcome back{% endif %}</h2>
+                <p class="auth-intro">
+                    {% if mode == "signup" %}
+                        Create an account and let the little wins add up.
+                    {% else %}
+                        Log in and pick up right where you left off.
+                    {% endif %}
+                </p>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="flash-stack" aria-live="polite">
+                            {% for category, message in messages %}
+                                <div class="flash flash-{{ category }}">{{ message }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <form class="auth-form" method="post" action="{{ url_for(mode) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="email">Email address</label>
+                    <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required value="{{ request.form.get('email', '') }}">
+
+                    <label for="password">Password</label>
+                    <input id="password" name="password" type="password" autocomplete="{% if mode == 'signup' %}new-password{% else %}current-password{% endif %}" placeholder="{% if mode == 'signup' %}At least 8 characters{% else %}Your password{% endif %}" {% if mode == "signup" %}minlength="8"{% endif %} required>
+
+                    <button class="button button-primary auth-submit" type="submit">
+                        {% if mode == "signup" %}Create my account <span aria-hidden="true">↗</span>{% else %}Log in <span aria-hidden="true">↗</span>{% endif %}
+                    </button>
+                </form>
+
+                <p class="auth-switch">
+                    {% if mode == "signup" %}
+                        Already have an account? <a href="{{ url_for('login') }}">Log in</a>
+                    {% else %}
+                        New around here? <a href="{{ url_for('signup') }}">Create an account</a>
+                    {% endif %}
+                </p>
+                <p class="privacy-note"><span aria-hidden="true">♡</span> Your list is private, just for you.</p>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

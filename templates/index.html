@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fffaf5">
+    <title>My little list · Little List</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body class="dashboard-page">
+    <header class="topbar">
+        <a class="brand" href="{{ url_for('index') }}">
+            <span class="brand-mark" aria-hidden="true">✿</span>
+            <span>little list</span>
+        </a>
+        <div class="topbar-right">
+            <span class="user-greeting"><span class="user-dot" aria-hidden="true"></span>{{ user_email }}</span>
+            <form method="post" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="button button-quiet" type="submit">Log out <span aria-hidden="true">↗</span></button>
+            </form>
+        </div>
+    </header>
+
+    <main class="dashboard">
+        <section class="welcome-row">
+            <div>
+                <span class="eyebrow">A little space for your day</span>
+                <h1>Let's make today <em>count.</em></h1>
+                <p class="welcome-copy">One thing at a time is still getting there.</p>
+            </div>
+            <div class="daily-badge"><span aria-hidden="true">☼</span><span>you've got this</span></div>
+        </section>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-stack dashboard-flashes" aria-live="polite">
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <section class="summary-card" aria-label="Task summary">
+            <div class="summary-icon" aria-hidden="true">✦</div>
+            <div class="summary-text">
+                <strong>{% if total_count == 0 %}A fresh page{% elif completed_count == total_count %}Look at you go!{% else %}You're making progress{% endif %}</strong>
+                <span>
+                    {% if total_count == 0 %}
+                        Your list is ready when you are.
+                    {% else %}
+                        {{ completed_count }} of {{ total_count }} little {{ "step" if total_count == 1 else "steps" }} complete
+                    {% endif %}
+                </span>
+            </div>
+            {% if total_count %}
+                <div class="progress-track" role="progressbar" aria-label="Tasks completed" aria-valuenow="{{ completed_count }}" aria-valuemin="0" aria-valuemax="{{ total_count }}">
+                    <span style="width: {{ (completed_count * 100 / total_count)|round|int }}%"></span>
+                </div>
+            {% endif %}
+            <span class="summary-sparkle" aria-hidden="true">✧</span>
+        </section>
+
+        <section class="task-composer" aria-labelledby="add-task-heading">
+            <div class="composer-heading">
+                <span class="composer-mark" aria-hidden="true">＋</span>
+                <div>
+                    <h2 id="add-task-heading">Add a little task</h2>
+                    <p>It doesn't have to be a big thing.</p>
+                </div>
+            </div>
+            <form class="task-form" method="post" action="{{ url_for('create_todo') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label class="sr-only" for="new-title">Task title</label>
+                <input id="new-title" name="title" type="text" maxlength="160" placeholder="What would you like to get done?" required>
+                <label class="sr-only" for="new-notes">Optional task note</label>
+                <input id="new-notes" class="notes-input" name="notes" type="text" maxlength="2000" placeholder="Add a note (optional)">
+                <button class="button button-primary add-button" type="submit">Add to my list <span aria-hidden="true">↗</span></button>
+            </form>
+        </section>
+
+        <section class="list-section" aria-labelledby="list-heading">
+            <div class="list-heading-row">
+                <div>
+                    <span class="eyebrow">Your gentle game plan</span>
+                    <h2 id="list-heading">My list <span class="list-count">{{ total_count }}</span></h2>
+                </div>
+                <nav class="filter-tabs" aria-label="Filter tasks">
+                    <a class="filter-tab {% if task_filter == 'all' %}is-selected{% endif %}" href="{{ url_for('index', filter='all') }}" {% if task_filter == 'all' %}aria-current="page"{% endif %}>All</a>
+                    <a class="filter-tab {% if task_filter == 'active' %}is-selected{% endif %}" href="{{ url_for('index', filter='active') }}" {% if task_filter == 'active' %}aria-current="page"{% endif %}>To do</a>
+                    <a class="filter-tab {% if task_filter == 'completed' %}is-selected{% endif %}" href="{{ url_for('index', filter='completed') }}" {% if task_filter == 'completed' %}aria-current="page"{% endif %}>Done</a>
+                </nav>
+            </div>
+
+            {% if load_error %}
+                <div class="empty-state">
+                    <span class="empty-illustration" aria-hidden="true">☁</span>
+                    <h3>Your list is taking a tiny break</h3>
+                    <p>We couldn't load your tasks just now. Refresh the page to try again.</p>
+                </div>
+            {% elif todos %}
+                <ul class="todo-list">
+                    {% for todo in todos %}
+                        <li class="todo-card {% if todo.is_complete %}is-complete{% endif %}">
+                            <form class="complete-form" method="post" action="{{ url_for('toggle_todo', todo_id=todo.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="is_complete" value="{{ 'false' if todo.is_complete else 'true' }}">
+                                <button class="check-button" type="submit" aria-label="{% if todo.is_complete %}Mark {{ todo.title }} as not done{% else %}Mark {{ todo.title }} as done{% endif %}" aria-pressed="{{ 'true' if todo.is_complete else 'false' }}">
+                                    {% if todo.is_complete %}<span aria-hidden="true">✓</span>{% endif %}
+                                </button>
+                            </form>
+                            <div class="todo-copy">
+                                <span class="todo-title">{{ todo.title }}</span>
+                                {% if todo.notes %}<span class="todo-notes">{{ todo.notes }}</span>{% endif %}
+                            </div>
+                            <div class="todo-actions">
+                                <details class="edit-details">
+                                    <summary class="icon-button" aria-label="Edit {{ todo.title }}" title="Edit task">✎</summary>
+                                    <form class="edit-form" method="post" action="{{ url_for('update_todo', todo_id=todo.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <label for="title-{{ todo.id }}">Task</label>
+                                        <input id="title-{{ todo.id }}" name="title" type="text" maxlength="160" value="{{ todo.title }}" required>
+                                        <label for="notes-{{ todo.id }}">Note</label>
+                                        <textarea id="notes-{{ todo.id }}" name="notes" maxlength="2000" rows="3">{{ todo.notes or '' }}</textarea>
+                                        <button class="button button-primary" type="submit">Save changes</button>
+                                    </form>
+                                </details>
+                                <form method="post" action="{{ url_for('delete_todo', todo_id=todo.id) }}" onsubmit="return confirm('Remove this task from your list?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="icon-button delete-button" type="submit" aria-label="Delete {{ todo.title }}" title="Delete task">×</button>
+                                </form>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="empty-state">
+                    <span class="empty-illustration" aria-hidden="true">{% if task_filter == 'completed' %}✧{% else %}☁{% endif %}</span>
+                    <h3>{% if task_filter == 'completed' %}No finished tasks just yet{% elif task_filter == 'active' %}Your to-do list is clear{% else %}A little room for something lovely{% endif %}</h3>
+                    <p>{% if task_filter == 'completed' %}When you finish a task, it will find a home here.{% elif task_filter == 'active' %}You've made it through everything on your list. Take a breath!{% else %}Add your first task above. Future-you says thanks.{% endif %}</p>
+                </div>
+            {% endif %}
+        </section>
+        <footer class="dashboard-footer"><span aria-hidden="true">♡</span> Progress is progress, no matter the pace.</footer>
+    </main>
+</body>
+</html>
